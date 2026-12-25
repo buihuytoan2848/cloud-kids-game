@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cloud Kids Coloring &amp; Brain Games</title>
+    <style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: 'Segoe UI', Tahoma, sans-serif; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  header { background: linear-gradient(90deg, #dc2626, #d97706); padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
+  header h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn { background: rgba(255,255,255,0.2); border: 2px solid #fff; color: #fff; padding: 6px 14px; border-radius: 20px; font-weight: bold; cursor: pointer; font-size: 14px; }
+  .tab-btn.active { background: #fff; color: #dc2626; }
+  #coloring-view, #sudoku-view { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 10px; overflow-y: auto; }
+  #sudoku-view { display: none; justify-content: center; gap: 14px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; background: #1e293b; padding: 8px 12px; border-radius: 16px; width: 100%; max-width: 720px; }
+  select, button.ctrl { padding: 8px 12px; border-radius: 10px; border: none; font-weight: bold; font-size: 14px; cursor: pointer; }
+  select { background: #f8fafc; color: #0f172a; }
+  button.ctrl { background: #3b82f6; color: #fff; }
+  button.ctrl.clear { background: #ef4444; }
+  button.ctrl.save { background: #16a34a; }
+  .canvas-box { background: #fff; border-radius: 16px; padding: 6px; box-shadow: 0 8px 25px rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; }
+  canvas { border-radius: 12px; touch-action: none; max-width: 92vw; max-height: 56vh; }
+  .palette { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; background: #1e293b; padding: 10px; border-radius: 18px; width: 100%; max-width: 720px; }
+  .swatch { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; cursor: pointer; transition: transform 0.1s; }
+  .swatch.active { transform: scale(1.25); border-color: #facc15; }
+  .sudoku-grid { display: grid; grid-template-columns: repeat(9, 1fr); width: min(88vw, 380px); height: min(88vw, 380px); background: #fff; border: 3px solid #0f172a; border-radius: 8px; overflow: hidden; }
+  .s-cell { border: 1px solid #cbd5e1; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; color: #0f172a; cursor: pointer; }
+  .s-cell.fixed { background: #e2e8f0; color: #1e293b; }
+  .s-cell.selected { background: #fef08a; }
+  .s-cell:nth-child(3n) { border-right: 2.5px solid #0f172a; }
+  .s-cell:nth-child(n+19):nth-child(-n+27), .s-cell:nth-child(n+46):nth-child(-n+54) { border-bottom: 2.5px solid #0f172a; }
+  .numpad { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .num-btn { width: 38px; height: 42px; border-radius: 10px; border: none; background: #f59e0b; color: #0f172a; font-weight: bold; font-size: 18px; cursor: pointer; }
+    </style>
+    </head>
+    <body>
+    <header>
+      <h1>🐐 Cloud Kids Coloring &amp; Puzzles</h1>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('color', this)">🎨 Coloring</button>
+    <button class="tab-btn" onclick="switchTab('sudoku', this)">🧩 Sudoku</button>
+      </div>
+    </header>
+
+<div id="coloring-view">
+  <div class="toolbar">
+    <select id="art-select" onchange="loadArt(this.value)"></select>
+    <select id="brush-size">
+      <option value="8">Thin Brush</option>
+      <option value="16" selected>Medium Brush</option>
+      <option value="28">Thick Marker</option>
+    </select>
+    <button class="ctrl clear" onclick="resetArt()">Reset</button>
+    <button class="ctrl save" onclick="downloadArt()">Save Art</button>
+      </div>
+  <div class="canvas-box">
+    <canvas id="pad" width="600" height="600"></canvas>
+      </div>
+  <div class="palette" id="palette"></div>
+    </div>
+
+<div id="sudoku-view">
+  <div class="toolbar" style="max-width:400px;">
+    <button class="ctrl" onclick="newSudoku()">New Puzzle</button>
+    <button class="ctrl save" onclick="checkSudoku()">Check Win</button>
+      </div>
+  <div class="sudoku-grid" id="s-grid"></div>
+  <div class="numpad" id="numpad"></div>
+    </div>
+
+    <script>
+const PAGES = [{title: "Cloud Goat #1", src: "pages/art_01.png"}, {title: "Cloud Goat #2", src: "pages/art_02.png"}, {title: "Cloud Goat #3", src: "pages/art_03.png"}, {title: "Cloud Goat #4", src: "pages/art_04.png"}, {title: "Dino & Truck #1", src: "pages/art_05.png"}, {title: "Dino & Truck #2", src: "pages/art_06.png"}, {title: "Dino & Truck #3", src: "pages/art_07.png"}, {title: "Dino & Truck #4", src: "pages/art_08.png"}, {title: "Unicorn & Fairy #1", src: "pages/art_09.png"}, {title: "Unicorn & Fairy #2", src: "pages/art_10.png"}, {title: "Unicorn & Fairy #3", src: "pages/art_11.png"}, {title: "Unicorn & Fairy #4", src: "pages/art_12.png"}];
+const COLORS = ["#ef4444","#f97316","#facc15","#22c55e","#10b981","#06b6d4","#3b82f6","#6366f1","#a855f7","#ec4899","#f43f5e","#78350f","#94a3b8","#0f172a","#ffffff"];
+let curColor = COLORS[0], drawing = false, curImg = new Image();
+const cvs = document.getElementById("pad"), ctx = cvs.getContext("2d");
+
+const sel = document.getElementById("art-select");
+PAGES.forEach((p, i) => { let o = document.createElement("option"); o.value = i; o.text = p.title; sel.add(o); });
+
+const pal = document.getElementById("palette");
+COLORS.forEach((c, i) => {
+  let d = document.createElement("div");
+  d.className = "swatch" + (i===0 ? " active" : "");
+  d.style.background = c;
+  d.onclick = () => { document.querySelectorAll(".swatch").forEach(s=>s.classList.remove("active")); d.classList.add("active"); curColor = c; };
+  pal.appendChild(d);
+});
+
+function loadArt(idx) {
+  curImg = new Image();
+  curImg.onload = () => { ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,600,600); ctx.drawImage(curImg, 0, 0, 600, 600); };
+  curImg.src = PAGES[idx].src;
+}
+function resetArt() { loadArt(sel.value); }
+function downloadArt() { let a = document.createElement("a"); a.download = "my_coloring.png"; a.href = cvs.toDataURL(); a.click(); }
+
+function getPos(e) {
+  const r = cvs.getBoundingClientRect();
+  const t = e.touches ? e.touches[0] : e;
+  return { x: (t.clientX - r.left) * (600 / r.width), y: (t.clientY - r.top) * (600 / r.height) };
+}
+function startDraw(e) { drawing = true; draw(e); }
+function endDraw() { drawing = false; ctx.beginPath(); }
+function draw(e) {
+  if (!drawing) return;
+  e.preventDefault();
+  const p = getPos(e);
+  ctx.lineWidth = document.getElementById("brush-size").value;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = curColor;
+  ctx.globalCompositeOperation = "multiply";
+  if (curColor === "#ffffff") ctx.globalCompositeOperation = "source-over";
+  ctx.lineTo(p.x, p.y);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(p.x, p.y);
+}
+cvs.addEventListener("mousedown", startDraw); cvs.addEventListener("mousemove", draw); window.addEventListener("mouseup", endDraw);
+cvs.addEventListener("touchstart", startDraw, {passive:false}); cvs.addEventListener("touchmove", draw, {passive:false}); window.addEventListener("touchend", endDraw);
+loadArt(0);
+
+function switchTab(t, btn) {
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("coloring-view").style.display = t==="color" ? "flex" : "none";
+  document.getElementById("sudoku-view").style.display = t==="sudoku" ? "flex" : "none";
+}
+
+// Mini Sudoku Engine
+let sol = [], board = [], selCell = -1;
+function newSudoku() {
+  const base = [[1,2,3,4,5,6,7,8,9],[4,5,6,7,8,9,1,2,3],[7,8,9,1,2,3,4,5,6],[2,3,4,5,6,7,8,9,1],[5,6,7,8,9,1,2,3,4],[8,9,1,2,3,4,5,6,7],[3,4,5,6,7,8,9,1,2],[6,7,8,9,1,2,3,4,5],[9,1,2,3,4,5,6,7,8]];
+  let nums = [1,2,3,4,5,6,7,8,9].sort(()=>Math.random()-0.5);
+  sol = base.map(r => r.map(v => nums[v-1]));
+  board = sol.map(r => r.map(v => Math.random() < 0.45 ? 0 : v));
+  renderSudoku();
+}
+function renderSudoku() {
+  const g = document.getElementById("s-grid"); g.innerHTML = "";
+  for(let r=0; r<9; r++) for(let c=0; c<9; c++) {
+    let idx = r*9+c, d = document.createElement("div");
+    d.className = "s-cell" + (board[r][c]!==0 ? " fixed" : "") + (selCell===idx ? " selected" : "");
+    d.textContent = board[r][c] || "";
+    if(board[r][c]===0 || !d.classList.contains("fixed")) d.onclick = () => { selCell = idx; renderSudoku(); };
+    g.appendChild(d);
+  }
+}
+const np = document.getElementById("numpad");
+for(let n=1; n<=9; n++) {
+  let b = document.createElement("button"); b.className = "num-btn"; b.textContent = n;
+  b.onclick = () => { if(selCell>=0) { board[Math.floor(selCell/9)][selCell%9] = n; renderSudoku(); } };
+  np.appendChild(b);
+}
+function checkSudoku() {
+  for(let r=0; r<9; r++) for(let c=0; c<9; c++) if(board[r][c] !== sol[r][c]) { alert("Keep trying! Some numbers are missing or incorrect."); return; }
+  alert("🎉 Awesome! You solved the Sudoku puzzle!");
+}
+newSudoku();
+    </script>
+    </body>
+    </html>
