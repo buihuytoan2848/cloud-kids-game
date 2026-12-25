@@ -1,1 +1,12 @@
-{"name": "Cloud Kids Coloring and Brain Games", "short_name": "Cloud Coloring", "start_url": "./index.html", "display": "standalone", "background_color": "#0f172a", "theme_color": "#dc2626", "icons": [{"src": "icon512.png", "sizes": "512x512", "type": "image/png"}]}
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Cloud Kids Coloring and Brain Games",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Cloud Coloring",
+  "start_url": "/",
+  "theme_color": "#ffffff",
+  "description": "Fun kids coloring book and Sudoku puzzle game"
+}
